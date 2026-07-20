@@ -3,9 +3,9 @@
 	Uses a single WebStreamClient at a time (platform ceiling).
 ]]
 
-local Config = require(script.Parent.core.Config)
+local Config = require(script.Parent.Parent.core.Config)
 local Permissions = require(script.Parent.Permissions)
-local Protocol = require(script.Parent.core.Protocol)
+local Protocol = require(script.Parent.Parent.core.Protocol)
 local PullSession = require(script.Parent.PullSession)
 
 local HttpService = game:GetService("HttpService")

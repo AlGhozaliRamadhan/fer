@@ -1,18 +1,116 @@
 {
   "name": "fer",
   "displayName": "FER",
-  "description": "Bootstrap an existing Roblox game into a git-friendly file project.",
+  "description": "Bootstrap an existing Roblox game into a git-friendly file project. Explicit pull/push between Studio and the workspace — no live sync.",
   "version": "0.0.1",
   "private": true,
+  "publisher": "fer",
   "engines": {
     "vscode": "^1.85.0",
     "node": ">=20"
   },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "roblox",
+    "luau",
+    "rojo",
+    "sync",
+    "git"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "fer",
+          "title": "FER",
+          "icon": "resources/fer.svg"
+        }
+      ]
+    },
+    "views": {
+      "fer": [
+        {
+          "type": "tree",
+          "id": "ferSidebar",
+          "name": "FER",
+          "when": "workspaceFolderCount > 0"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "fer.init",
+        "title": "Init",
+        "category": "FER",
+        "enablement": "workspaceFolderCount > 0"
+      },
+      {
+        "command": "fer.pull",
+        "title": "Pull",
+        "category": "FER",
+        "enablement": "workspaceFolderCount > 0"
+      },
+      {
+        "command": "fer.push",
+        "title": "Push",
+        "category": "FER",
+        "enablement": "workspaceFolderCount > 0"
+      },
+      {
+        "command": "fer.status",
+        "title": "Status",
+        "category": "FER"
+      },
+      {
+        "command": "fer.showOutput",
+        "title": "Show Output",
+        "category": "FER"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "fer.init",
+          "when": "workspaceFolderCount > 0"
+        },
+        {
+          "command": "fer.pull",
+          "when": "workspaceFolderCount > 0"
+        },
+        {
+          "command": "fer.push",
+          "when": "workspaceFolderCount > 0"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "fer.showOutput",
+          "when": "view == ferSidebar",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
   "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.85.0",
+    "@types/ws": "^8.5.10",
     "typescript": "^5.4.0"
   },
   "scripts": {
     "build": "tsc -p .",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "watch": "tsc -watch -p .",
+    "test": "npm run build && node out/dev/runUnitTests.js",
+    "mock-plugin": "node dev/mock-plugin.mjs"
   }
 }

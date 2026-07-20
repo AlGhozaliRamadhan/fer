@@ -1,0 +1,76 @@
+[
+  {
+    "path": "ServerScriptService",
+    "kind": "folder",
+    "className": "ServerScriptService",
+    "originalName": "ServerScriptService"
+  },
+  {
+    "path": "ServerScriptService/Main.server.lua",
+    "kind": "script",
+    "className": "Script",
+    "source": "print(\"hello from Main\")\n",
+    "originalName": "Main"
+  },
+  {
+    "path": "ServerScriptService/Lib",
+    "kind": "folder",
+    "className": "Folder",
+    "originalName": "Lib"
+  },
+  {
+    "path": "ServerScriptService/Lib/Util.lua",
+    "kind": "script",
+    "className": "ModuleScript",
+    "source": "local Util = {}\nfunction Util.ping()\n\treturn \"pong\"\nend\nreturn Util\n",
+    "originalName": "Util"
+  },
+  {
+    "path": "ReplicatedStorage",
+    "kind": "folder",
+    "className": "ReplicatedStorage",
+    "originalName": "ReplicatedStorage"
+  },
+  {
+    "path": "ReplicatedStorage/Shared.lua",
+    "kind": "script",
+    "className": "ModuleScript",
+    "source": "return { version = 1 }\n",
+    "originalName": "Shared"
+  },
+  {
+    "path": "Workspace",
+    "kind": "folder",
+    "className": "Workspace",
+    "originalName": "Workspace"
+  },
+  {
+    "path": "Workspace/Baseplate.meta.json",
+    "kind": "instance",
+    "className": "Part",
+    "originalName": "Baseplate",
+    "properties": {
+      "Anchored": true,
+      "Size": [512, 1, 512]
+    }
+  },
+  {
+    "path": "Workspace/a%{003A}b.meta.json",
+    "kind": "instance",
+    "className": "Folder",
+    "originalName": "a:b"
+  },
+  {
+    "path": "ServerStorage",
+    "kind": "folder",
+    "className": "ServerStorage",
+    "originalName": "ServerStorage"
+  },
+  {
+    "path": "ServerStorage/Terrain.meta.json",
+    "kind": "unrepresentable",
+    "className": "Terrain",
+    "originalName": "Terrain",
+    "needsManualExport": true
+  }
+]

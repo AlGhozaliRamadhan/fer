@@ -3,10 +3,10 @@
 	ADR-0011 walk scope + ADR-0012 path/kind rules + docs/naming-convention.md.
 ]]
 
-local Config = require(script.Parent.core.Config)
-local Kind = require(script.Parent.core.Kind)
-local Naming = require(script.Parent.core.Naming)
-local Serializer = require(script.Parent.core.Serializer)
+local Config = require(script.Parent.Parent.core.Config)
+local Kind = require(script.Parent.Parent.core.Kind)
+local Naming = require(script.Parent.Parent.core.Naming)
+local Serializer = require(script.Parent.Parent.core.Serializer)
 
 local Walker = {}
 

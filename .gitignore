@@ -6,6 +6,7 @@ settings.local.json
 
 # Dependencies & build output
 node_modules/
+extension/node_modules/
 extension/out/
 extension/dist/
 *.tsbuildinfo
@@ -27,3 +28,4 @@ Desktop.ini
 !.vscode/settings.json
 *.swp
 *~
+.vscode-test/

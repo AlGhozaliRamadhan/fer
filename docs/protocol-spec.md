@@ -50,9 +50,11 @@ user's game repo FER is being used on — not this tool's own repo):
 ```
 
 `hello.projectName` must match the extension's own `.fer/config.json`
-value or the handshake is rejected (`PROJECT_NAME_MISMATCH`). The full
-shape of `.fer/config.json` beyond these two fields (e.g. last-pulled
-manifest for push diffing) is Phase 4/5 territory, not decided here.
+value or the handshake is rejected (`PROJECT_NAME_MISMATCH`). Push
+diffing does **not** grow `config.json` — it uses separate files in the
+target project: `.fer/pull-manifest.json` (paths from last pull) and
+`.fer/script-baseline.json` (content hashes of scripts after last
+pull/push).
 
 ## Handshake
 

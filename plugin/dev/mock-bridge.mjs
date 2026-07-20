@@ -28,6 +28,7 @@ function flag(name, fallback) {
 const PORT = Number(flag("port", "34873"));
 const PROJECT = flag("project", "my-game");
 const ROOT = flag("root", "game");
+const AUTO_PULL = !args.includes("--no-auto-pull");
 const PROTOCOL_VERSION = 1;
 
 function acceptKey(secWebSocketKey) {
@@ -182,19 +183,56 @@ server.on("upgrade", (req, socket) => {
           sessionToken,
           projectName: PROJECT,
         });
-        // Kick off a pull shortly after handshake
-        setTimeout(() => {
-          if (pullStarted) return;
-          pullStarted = true;
-          const requestId = `mock-${Date.now()}`;
-          sendJson(socket, {
-            type: "pull_request",
-            protocolVersion: PROTOCOL_VERSION,
-            sessionToken,
-            requestId,
-            root: ROOT,
-          });
-        }, 200);
+        // Kick off a pull shortly after handshake (disable with --no-auto-pull)
+        if (AUTO_PULL) {
+          setTimeout(() => {
+            if (pullStarted) return;
+            pullStarted = true;
+            const requestId = `mock-${Date.now()}`;
+            sendJson(socket, {
+              type: "pull_request",
+              protocolVersion: PROTOCOL_VERSION,
+              sessionToken,
+              requestId,
+              root: ROOT,
+            });
+          }, 200);
+        } else {
+          console.log("auto-pull disabled — waiting for plugin traffic only");
+        }
+        continue;
+      }
+
+      if (msg.type === "push_request") {
+        console.log(
+          `push_request id=${msg.requestId} batches=${msg.totalBatches} items=${msg.totalItems}`,
+        );
+        continue;
+      }
+
+      if (msg.type === "push_batch") {
+        const applied = [];
+        const errors = [];
+        for (const it of msg.items || []) {
+          if (it && typeof it.path === "string") {
+            applied.push(it.path);
+            console.log(`  mock-apply ${it.path}`);
+          }
+        }
+        sendJson(socket, {
+          type: "push_batch_ack",
+          protocolVersion: PROTOCOL_VERSION,
+          sessionToken,
+          requestId: msg.requestId,
+          batchIndex: msg.batchIndex,
+          applied,
+          errors,
+        });
+        continue;
+      }
+
+      if (msg.type === "push_complete") {
+        console.log("push_complete", msg.requestId);
         continue;
       }
 

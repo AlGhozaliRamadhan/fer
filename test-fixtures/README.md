@@ -1,10 +1,25 @@
 # test-fixtures/
 
-`sample-place.rbxl` (or a script that regenerates one) belongs here —
-the fixture used across Phase 0 and Phase 2/3 acceptance testing.
+Fixtures for Phase 6 acceptance and offline tests.
 
-Not yet created: needs to be built in Roblox Studio, which this build
-environment doesn't have access to. Needed before Phase 0's "run rojo
-syncback / Azul against a real project" step can happen (see
-`docs/phase0-comparison.md`), and before Phase 2's acceptance criterion
-can be exercised.
+## In-repo (no Studio required)
+
+| File | Role |
+|---|---|
+| `synthetic-pull-items.json` | Hand-authored `PullItem[]` matching `docs/naming-convention.md` (scripts, folders, meta leaf, escaped name, unrepresentable Terrain). Used by `extension/dev/mock-plugin.mjs` and as a reference shape for writer tests. |
+
+```bash
+# Offline unit tests
+cd extension && npm test
+
+# Mock plugin → real extension bridge (start Extension Host + FER: Init first)
+cd extension && npm run mock-plugin -- --project my-game
+```
+
+## Not yet created (needs Studio)
+
+| File | Role |
+|---|---|
+| `sample-place.rbxl` / `.rbxlx` | Real place for live plugin walk + Phase 0 comparison (`docs/phase0-comparison.md`). Build in Studio with the inventory listed in `docs/phase6-acceptance.md`. |
+
+Do not commit huge binaries without need; prefer `.rbxlx` (XML) if size stays reasonable, or document a generator script here once one exists.

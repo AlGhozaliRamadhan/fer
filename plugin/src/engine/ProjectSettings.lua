@@ -2,7 +2,7 @@
 	Persist projectName for hello handshake (ADR-0009).
 ]]
 
-local Config = require(script.Parent.core.Config)
+local Config = require(script.Parent.Parent.core.Config)
 
 local ProjectSettings = {}
 

@@ -1,12 +1,10 @@
 # plugin/
 
-Roblox Studio plugin (Luau) — **Phase 2 pull path**.
+Roblox Studio plugin (Luau) — **Phase 2 pull + Phase 4 push**.
 
 Connects to the VS Code extension bridge (or `dev/mock-bridge.mjs`), walks the
-DataModel, and streams `pull_batch` / `pull_complete` messages per
-`docs/protocol-spec.md`.
-
-Push apply is **not** implemented (returns `INTERNAL_ERROR`).
+DataModel, streams `pull_batch` / `pull_complete`, and applies `push_batch`
+script Source updates per `docs/protocol-spec.md`.
 
 ## Modules (`src/`)
 
@@ -21,10 +19,11 @@ Push apply is **not** implemented (returns `INTERNAL_ERROR`).
 | `core/` | `Properties.lua` | Phase 2 property allowlist + attributes |
 | `core/` | `Serializer.lua` | Instance → `PullItem` |
 | `engine/` | `Batcher.lua` | 200 items / 256 KiB partitions |
-| `engine/` | `Walker.lua` | Root resolve, DFS walk, paths (ADR-0011/0012) |
+| `engine/` | `Walker.lua` | Root resolve, DFS walk, paths, script path index |
 | `engine/` | `PullSession.lua` | One pull at a time + backpressure |
+| `engine/` | `PushSession.lua` | One push at a time — apply script Source |
 | `engine/` | `Client.lua` | WebSocket probe, hello, dispatch |
-| `engine/` | `Permissions.lua` | HTTP permission messaging |
+| `engine/` | `Permissions.lua` | HTTP + Script Injection messaging |
 | `engine/` | `ProjectSettings.lua` | Persist `plugin.projectName` via plugin settings |
 
 Walk scope source of truth: `docs/ignored-services.md`.
@@ -55,6 +54,7 @@ Walk scope source of truth: `docs/ignored-services.md`.
        Batcher           (ModuleScript)
        Walker            (ModuleScript)
        PullSession       (ModuleScript)
+       PushSession       (ModuleScript)
        Client            (ModuleScript)
        Permissions       (ModuleScript)
        ProjectSettings   (ModuleScript)
@@ -64,10 +64,10 @@ Walk scope source of truth: `docs/ignored-services.md`.
    `require(script.Parent.core.Config)` expects a Folder `core/` with ModuleScript `Config`.
 
 4. Restart Studio or reload plugins.
-5. Enable **HTTP Requests** for the FER plugin (Plugin Management).  
-   Script Injection is **not** required for pull.
+5. Enable **HTTP Requests** and **Script Injection** for the FER plugin (Plugin Management).  
+   Script Injection is required for `fer push` (setting `Script.Source`).
 
-## Mock bridge (no VS Code extension yet)
+## Mock bridge (pull only; no extension)
 
 ```bash
 node plugin/dev/mock-bridge.mjs --project my-game --port 34873
@@ -82,6 +82,7 @@ Options: `--project`, `--port`, `--root` (default `game`).
 
 ## Manual test checklist
 
+### Pull
 - [ ] HTTP permission denied → clear status / log (no silent hang)
 - [ ] Empty project name → Connect refused
 - [ ] Mock with matching project → Connect, `hello_ack`, pull runs to `pull_complete`
@@ -96,6 +97,13 @@ Options: `--project`, `--port`, `--root` (default `game`).
 - [ ] Second overlapping pull (if forced) → `PULL_ALREADY_IN_PROGRESS`
 - [ ] Kill mock mid-pull → batch ack timeout, pull abandons
 - [ ] Disconnect cleans session
+
+### Push (needs VS Code extension, not mock-bridge)
+- [ ] Script Injection denied → `PERMISSION_MISSING_SCRIPT_INJECTION` on push_request
+- [ ] After pull + edit a `.server.lua` / `.client.lua` / `.lua` → `FER: Push` applies Source
+- [ ] No local script changes → push reports nothing to push
+- [ ] Unknown path / deleted instance → per-item `PUSH_APPLY_FAILED` in `push_batch_ack.errors`
+- [ ] Overlapping pull during push (or reverse) → rejected with INTERNAL_ERROR
 
 ## Naming self-check (Studio command bar)
 
@@ -112,13 +120,14 @@ After the plugin is loaded you can sanity-check escape logic by requiring
 
 ## Permissions
 
-| Permission | Pull (Phase 2) | Push (Phase 4) |
+| Permission | Pull | Push |
 |---|---|---|
 | HTTP Requests | Required | Required |
 | Script Injection | Not required | Required |
 
 ## Out of scope here
 
-- Filesystem writes (extension Phase 3)
-- Push apply (Phase 4)
-- `docs/ignored-properties.md` (Phase 3 writer)
+- Creating new instances from disk-only files (v1 push only updates existing scripts)
+- Non-script property/attribute pushback
+- Filesystem writes (extension)
+- `docs/ignored-properties.md` (writer layer; currently empty)

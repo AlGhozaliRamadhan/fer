@@ -3,8 +3,8 @@
 ]]
 
 local Batcher = require(script.Parent.Batcher)
-local Config = require(script.Parent.core.Config)
-local Protocol = require(script.Parent.core.Protocol)
+local Config = require(script.Parent.Parent.core.Config)
+local Protocol = require(script.Parent.Parent.core.Protocol)
 local Walker = require(script.Parent.Walker)
 
 local PullSession = {}

@@ -3,7 +3,7 @@
 	Uses HttpService:JSONEncode for byte size (same as wire).
 ]]
 
-local Config = require(script.Parent.core.Config)
+local Config = require(script.Parent.Parent.core.Config)
 
 local HttpService = game:GetService("HttpService")
 

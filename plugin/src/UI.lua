@@ -1,8 +1,16 @@
 --[[
-	FER DockWidget: project name, connect/disconnect, status log.
+	FER DockWidget — project hub (ADR-0016).
+
+	GitHub-like UX (create / open / connect), not real GitHub:
+	  - Place card (name + PlaceId)
+	  - Project name (human label)
+	  - New project  → hello intent=create
+	  - Open / Connect → hello intent=connect
+	  - Disconnect
 ]]
 
 local ProjectSettings = require(script.Parent.engine.ProjectSettings)
+local Permissions = require(script.Parent.engine.Permissions)
 
 local UI = {}
 
@@ -16,7 +24,7 @@ function UI.create(plugin: Plugin, client: any): UIHandles
 	local toolbar = plugin:CreateToolbar("FER")
 	local toggleButton = toolbar:CreateButton(
 		"FER",
-		"Open FER bridge panel",
+		"Open FER project hub",
 		"" -- no icon for v1
 	)
 	toggleButton.ClickableWhenViewportHidden = true
@@ -25,10 +33,10 @@ function UI.create(plugin: Plugin, client: any): UIHandles
 		Enum.InitialDockState.Float,
 		false, -- initial enabled
 		false, -- override restore
-		360,
-		420,
-		280,
-		200
+		380,
+		480,
+		300,
+		240
 	)
 	local widget = plugin:CreateDockWidgetPluginGui("FER_Main", widgetInfo)
 	widget.Title = "FER"
@@ -67,7 +75,60 @@ function UI.create(plugin: Plugin, client: any): UIHandles
 		return label
 	end
 
-	makeLabel("Project name", 1)
+	-- Place card (Studio is the source of place identity).
+	local placeCard = Instance.new("Frame")
+	placeCard.Name = "PlaceCard"
+	placeCard.Size = UDim2.new(1, 0, 0, 52)
+	placeCard.BackgroundColor3 = Color3.fromRGB(40, 40, 44)
+	placeCard.BorderSizePixel = 0
+	placeCard.LayoutOrder = 1
+	placeCard.Parent = root
+
+	local cardCorner = Instance.new("UICorner")
+	cardCorner.CornerRadius = UDim.new(0, 4)
+	cardCorner.Parent = placeCard
+
+	local cardPad = Instance.new("UIPadding")
+	cardPad.PaddingTop = UDim.new(0, 8)
+	cardPad.PaddingBottom = UDim.new(0, 8)
+	cardPad.PaddingLeft = UDim.new(0, 10)
+	cardPad.PaddingRight = UDim.new(0, 10)
+	cardPad.Parent = placeCard
+
+	local placeTitle = Instance.new("TextLabel")
+	placeTitle.BackgroundTransparency = 1
+	placeTitle.Size = UDim2.new(1, 0, 0, 18)
+	placeTitle.Position = UDim2.fromOffset(0, 0)
+	placeTitle.Font = Enum.Font.SourceSansBold
+	placeTitle.TextSize = 15
+	placeTitle.TextXAlignment = Enum.TextXAlignment.Left
+	placeTitle.TextColor3 = Color3.fromRGB(240, 240, 240)
+	placeTitle.Text = "Place"
+	placeTitle.Parent = placeCard
+
+	local placeMeta = Instance.new("TextLabel")
+	placeMeta.BackgroundTransparency = 1
+	placeMeta.Size = UDim2.new(1, 0, 0, 16)
+	placeMeta.Position = UDim2.fromOffset(0, 20)
+	placeMeta.Font = Enum.Font.Code
+	placeMeta.TextSize = 12
+	placeMeta.TextXAlignment = Enum.TextXAlignment.Left
+	placeMeta.TextColor3 = Color3.fromRGB(160, 160, 170)
+	placeMeta.Text = "PlaceId: unpublished"
+	placeMeta.Parent = placeCard
+
+	local function refreshPlaceCard()
+		local live = ProjectSettings.getLivePlace()
+		placeTitle.Text = live.placeName
+		if live.placeId > 0 then
+			placeMeta.Text = string.format("PlaceId: %d  ·  published", live.placeId)
+		else
+			placeMeta.Text = "PlaceId: unpublished  ·  name-based identity"
+		end
+	end
+	refreshPlaceCard()
+
+	makeLabel("Project name", 2)
 
 	local nameBox = Instance.new("TextBox")
 	nameBox.Size = UDim2.new(1, 0, 0, 28)
@@ -78,53 +139,85 @@ function UI.create(plugin: Plugin, client: any): UIHandles
 	nameBox.TextColor3 = Color3.fromRGB(240, 240, 240)
 	nameBox.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
 	nameBox.BorderSizePixel = 0
-	nameBox.PlaceholderText = "must match .fer/config.json"
-	nameBox.Text = ProjectSettings.getProjectName()
-	nameBox.LayoutOrder = 2
+	nameBox.PlaceholderText = "human label (defaults to place name)"
+	nameBox.Text = ProjectSettings.suggestProjectName()
+	nameBox.LayoutOrder = 3
 	nameBox.Parent = root
 
-	local statusLabel = makeLabel("Status: disconnected", 3)
+	local nameCorner = Instance.new("UICorner")
+	nameCorner.CornerRadius = UDim.new(0, 3)
+	nameCorner.Parent = nameBox
+
+	local statusLabel = makeLabel("Status: disconnected", 4)
 	statusLabel.TextColor3 = Color3.fromRGB(180, 180, 100)
 
-	local buttonRow = Instance.new("Frame")
-	buttonRow.BackgroundTransparency = 1
-	buttonRow.Size = UDim2.new(1, 0, 0, 30)
-	buttonRow.LayoutOrder = 4
-	buttonRow.Parent = root
+	-- Primary actions: New project | Open / Connect
+	local primaryRow = Instance.new("Frame")
+	primaryRow.BackgroundTransparency = 1
+	primaryRow.Size = UDim2.new(1, 0, 0, 32)
+	primaryRow.LayoutOrder = 5
+	primaryRow.Parent = root
 
-	local rowLayout = Instance.new("UIListLayout")
-	rowLayout.FillDirection = Enum.FillDirection.Horizontal
-	rowLayout.Padding = UDim.new(0, 6)
-	rowLayout.Parent = buttonRow
+	local primaryLayout = Instance.new("UIListLayout")
+	primaryLayout.FillDirection = Enum.FillDirection.Horizontal
+	primaryLayout.Padding = UDim.new(0, 6)
+	primaryLayout.Parent = primaryRow
 
-	local function makeButton(text: string, order: number): TextButton
+	local function makeButton(text: string, order: number, color: Color3): TextButton
 		local btn = Instance.new("TextButton")
 		btn.Size = UDim2.new(0.5, -3, 1, 0)
 		btn.Font = Enum.Font.SourceSansBold
 		btn.TextSize = 14
 		btn.Text = text
 		btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-		btn.BackgroundColor3 = Color3.fromRGB(0, 120, 200)
+		btn.BackgroundColor3 = color
 		btn.BorderSizePixel = 0
 		btn.LayoutOrder = order
 		btn.AutoButtonColor = true
-		btn.Parent = buttonRow
+		btn.Parent = primaryRow
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 3)
+		c.Parent = btn
 		return btn
 	end
 
-	local connectBtn = makeButton("Connect", 1)
-	local disconnectBtn = makeButton("Disconnect", 2)
-	disconnectBtn.BackgroundColor3 = Color3.fromRGB(120, 60, 60)
+	local newBtn = makeButton("New project", 1, Color3.fromRGB(35, 134, 54))
+	local connectBtn = makeButton("Open / Connect", 2, Color3.fromRGB(0, 120, 200))
 
-	makeLabel("Log", 5)
+	local secondaryRow = Instance.new("Frame")
+	secondaryRow.BackgroundTransparency = 1
+	secondaryRow.Size = UDim2.new(1, 0, 0, 28)
+	secondaryRow.LayoutOrder = 6
+	secondaryRow.Parent = root
+
+	local secondaryLayout = Instance.new("UIListLayout")
+	secondaryLayout.FillDirection = Enum.FillDirection.Horizontal
+	secondaryLayout.Padding = UDim.new(0, 6)
+	secondaryLayout.Parent = secondaryRow
+
+	local disconnectBtn = Instance.new("TextButton")
+	disconnectBtn.Size = UDim2.new(1, 0, 1, 0)
+	disconnectBtn.Font = Enum.Font.SourceSansBold
+	disconnectBtn.TextSize = 13
+	disconnectBtn.Text = "Disconnect"
+	disconnectBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	disconnectBtn.BackgroundColor3 = Color3.fromRGB(120, 60, 60)
+	disconnectBtn.BorderSizePixel = 0
+	disconnectBtn.AutoButtonColor = true
+	disconnectBtn.Parent = secondaryRow
+	local discCorner = Instance.new("UICorner")
+	discCorner.CornerRadius = UDim.new(0, 3)
+	discCorner.Parent = disconnectBtn
+
+	makeLabel("Log", 7)
 
 	local logFrame = Instance.new("ScrollingFrame")
-	logFrame.Size = UDim2.new(1, 0, 1, -140)
+	logFrame.Size = UDim2.new(1, 0, 1, -200)
 	logFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 	logFrame.BorderSizePixel = 0
 	logFrame.ScrollBarThickness = 6
 	logFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
-	logFrame.LayoutOrder = 6
+	logFrame.LayoutOrder = 8
 	logFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	logFrame.Parent = root
 
@@ -169,19 +262,40 @@ function UI.create(plugin: Plugin, client: any): UIHandles
 		end
 	end
 
-	connectBtn.MouseButton1Click:Connect(function()
-		local name = string.gsub(nameBox.Text, "^%s*(.-)%s*$", "%1")
+	local function trimName(): string
+		return string.gsub(nameBox.Text, "^%s*(.-)%s*$", "%1")
+	end
+
+	local function startConnect(intent: string)
+		refreshPlaceCard()
+		local name = trimName()
 		if name == "" then
-			appendLog("projectName is required")
-			setStatus(false, "projectName required")
-			return
+			local live = ProjectSettings.getLivePlace()
+			name = live.placeName
+			if name == "" or name == "Place" then
+				name = "my-game"
+			end
+			nameBox.Text = name
 		end
 		ProjectSettings.setProjectName(name)
-		nameBox.Text = name
-		appendLog("connecting as " .. name)
+		local live = ProjectSettings.getLivePlace()
+		local action = if intent == "create" then "creating project" else "connecting"
+		appendLog(string.format("%s as %s (placeId=%s)", action, name, tostring(live.placeId)))
 		task.spawn(function()
-			client.connect(name)
+			client.connect(name, {
+				intent = intent,
+				placeId = live.placeId,
+				placeName = live.placeName,
+			})
 		end)
+	end
+
+	newBtn.MouseButton1Click:Connect(function()
+		startConnect("create")
+	end)
+
+	connectBtn.MouseButton1Click:Connect(function()
+		startConnect("connect")
 	end)
 
 	disconnectBtn.MouseButton1Click:Connect(function()
@@ -189,7 +303,7 @@ function UI.create(plugin: Plugin, client: any): UIHandles
 	end)
 
 	nameBox.FocusLost:Connect(function()
-		local name = string.gsub(nameBox.Text, "^%s*(.-)%s*$", "%1")
+		local name = trimName()
 		if name ~= "" then
 			ProjectSettings.setProjectName(name)
 		end
@@ -197,21 +311,27 @@ function UI.create(plugin: Plugin, client: any): UIHandles
 
 	toggleButton.Click:Connect(function()
 		widget.Enabled = not widget.Enabled
+		if widget.Enabled then
+			refreshPlaceCard()
+		end
 	end)
 
 	widget:GetPropertyChangedSignal("Enabled"):Connect(function()
 		toggleButton:SetActive(widget.Enabled)
+		if widget.Enabled then
+			refreshPlaceCard()
+		end
 	end)
 
-	appendLog("FER plugin ready. Set project name to match the VS Code project, then Connect.")
-	appendLog(require(script.Parent.engine.Permissions).scriptInjectionNote())
+	appendLog("FER project hub ready.")
+	appendLog("New project = create/bind a local folder in VS Code for this place.")
+	appendLog("Open / Connect = reconnect an existing project.")
+	appendLog(Permissions.scriptInjectionNote())
 
 	return {
 		setStatus = setStatus,
 		log = appendLog,
-		getProjectName = function()
-			return string.gsub(nameBox.Text, "^%s*(.-)%s*$", "%1")
-		end,
+		getProjectName = trimName,
 	}
 end
 

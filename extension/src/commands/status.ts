@@ -28,7 +28,7 @@ export async function runStatus(server: BridgeServer, log?: LogFn): Promise<void
   lines.push(
     config
       ? `Project: ${config.projectName} (protocol v${config.protocolVersion})`
-      : "Not a FER project — run 'FER: Init' first.",
+      : "Not a FER project — run 'FER: Init' or connect from Studio to set one up.",
   );
 
   lines.push(
@@ -36,7 +36,13 @@ export async function runStatus(server: BridgeServer, log?: LogFn): Promise<void
       ? `Bridge server: listening on 127.0.0.1:${server.port}`
       : "Bridge server: not running",
   );
-  lines.push(server.session ? "Studio plugin: connected" : "Studio plugin: not connected");
+  if (server.hasPending) {
+    lines.push(
+      `Studio plugin: connected (project setup pending — claimed "${server.pendingProjectName ?? "?"}")`,
+    );
+  } else {
+    lines.push(server.session ? "Studio plugin: connected" : "Studio plugin: not connected");
+  }
 
   const manifest = await readManifest(root);
   lines.push(
@@ -91,7 +97,11 @@ export async function runStatus(server: BridgeServer, log?: LogFn): Promise<void
     short.push(config.projectName);
   }
   short.push(server.port ? `:${server.port}` : "offline");
-  short.push(server.session ? "plugin connected" : "plugin disconnected");
+  if (server.hasPending) {
+    short.push(`setup pending (${server.pendingProjectName ?? "?"})`);
+  } else {
+    short.push(server.session ? "plugin connected" : "plugin disconnected");
+  }
   if (changeCount !== undefined) {
     short.push(changeCount === 0 ? "no script changes" : `${changeCount} script change(s)`);
   }

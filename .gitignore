@@ -1,5 +1,6 @@
 # Internal / not for clients
 CLAUDE.md
+AGENTS.md
 adr/
 .claude/
 settings.local.json

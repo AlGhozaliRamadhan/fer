@@ -32,7 +32,7 @@ Requires Roblox Studio + a place file. Preferred fixture: build
 ### A. Extension + plugin happy path
 
 1. [ ] `npm install && npm run build` in `extension/`; F5 Extension Host
-2. [ ] Open empty folder → **FER: Init** (`sample-game`)
+2. [ ] Open empty folder → **FER: Init** (`sample-game`) — also registers in global project list
 3. [ ] Load `plugin/src` as local plugin; enable HTTP + Script Injection
 4. [ ] FER panel project name `sample-game` → Connect  
       Status bar shows plug + port; Output logs session
@@ -43,13 +43,22 @@ Requires Roblox Studio + a place file. Preferred fixture: build
 9. [ ] **FER: Push** again → nothing to push
 10. [ ] Delete an instance in Studio → **FER: Pull** removes the file (pruning)
 
+### A2. Connection-driven setup (ADR-0015)
+
+1. [ ] Open a **non-FER** folder; Studio connects with a new name → VS Code quick pick offers "Use current folder" (git-style bind)
+2. [ ] Accept → `.fer/config.json` written, session establishes, project appears under **Projects**
+3. [ ] Disconnect; reconnect same name → fast-path (no prompt)
+4. [ ] **FER: Add project** remembers another folder; sidebar lists both
+5. [ ] Connect with a name that clashes with an *existing* `.fer/config.json` → `PROJECT_NAME_MISMATCH` (active conflict only)
+
 ### B. Negative / permission cases
 
-11. [ ] Wrong project name → `PROJECT_NAME_MISMATCH`, status bar disconnected
+11. [ ] Active name conflict (config exists, plugin claims other name) → `PROJECT_NAME_MISMATCH`, status bar disconnected
 12. [ ] HTTP permission off → plugin surfaces `PERMISSION_MISSING_HTTP`
 13. [ ] Script Injection off → push fails with `PERMISSION_MISSING_SCRIPT_INJECTION`
 14. [ ] Disconnect mid-pull → extension surfaces timeout / failure (no hang forever)
 15. [ ] Overlapping pull while push (or reverse) → clear rejection
+16. [ ] Dismiss pending bind prompt → plugin gets clean error, socket closes
 
 ### C. Comparison gap (Phase 0)
 

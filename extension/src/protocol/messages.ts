@@ -36,10 +36,20 @@ interface Envelope {
 // Handshake
 // ---------------------------------------------------------------------------
 
+/**
+ * Plugin → extension handshake (ADR-0009, ADR-0015, ADR-0016).
+ * Optional place fields are additive — older peers omit/ignore them.
+ */
 export interface HelloMessage extends Envelope {
   type: "hello";
   projectName: string;
   pluginVersion: string;
+  /** game.PlaceId when published; omit or 0 if unpublished (ADR-0016). */
+  placeId?: number;
+  /** game.Name at connect time — display only. */
+  placeName?: string;
+  /** UX hint for pending UI copy; does not change wire accept rules. */
+  intent?: "connect" | "create";
 }
 
 export interface HelloAckMessage extends Envelope, Authenticated {

@@ -54,5 +54,7 @@ Config.SKIP_CHILDREN_CLASSES = {
 }
 
 Config.SETTING_PROJECT_NAME = "fer.projectName"
+-- Last placeId we successfully connected with (number as string in settings).
+Config.SETTING_PLACE_ID = "fer.placeId"
 
 return Config

@@ -1,12 +1,14 @@
 --[[
 	Bridge client: port probe, hello handshake, message dispatch (ADR-0009).
 	Uses a single WebStreamClient at a time (platform ceiling).
+	Hello carries optional placeId / intent (ADR-0016).
 ]]
 
 local Config = require(script.Parent.Parent.core.Config)
 local Permissions = require(script.Parent.Permissions)
 local Protocol = require(script.Parent.Parent.core.Protocol)
 local PullSession = require(script.Parent.PullSession)
+local ProjectSettings = require(script.Parent.ProjectSettings)
 
 local HttpService = game:GetService("HttpService")
 
@@ -15,8 +17,14 @@ local Client = {}
 export type LogFn = (line: string) -> ()
 export type StatusFn = (connected: boolean, detail: string) -> ()
 
+export type ConnectOpts = {
+	intent: string?, -- "connect" | "create"
+	placeId: number?,
+	placeName: string?,
+}
+
 export type ClientApi = {
-	connect: (projectName: string) -> (),
+	connect: (projectName: string, opts: ConnectOpts?) -> (),
 	disconnect: () -> (),
 	isConnected: () -> boolean,
 	getSessionToken: () -> string?,
@@ -179,7 +187,7 @@ function Client.new(log: LogFn, onStatus: StatusFn): ClientApi
 
 	local api = {} :: ClientApi
 
-	function api.connect(name: string)
+	function api.connect(name: string, opts: ConnectOpts?)
 		if connected then
 			log("already connected")
 			return
@@ -200,6 +208,14 @@ function Client.new(log: LogFn, onStatus: StatusFn): ClientApi
 			log("projectName is required")
 			onStatus(false, "projectName required")
 			return
+		end
+
+		local live = ProjectSettings.getLivePlace()
+		local placeId = (opts and opts.placeId) or live.placeId
+		local placeName = (opts and opts.placeName) or live.placeName
+		local intent = "connect"
+		if opts and (opts.intent == "create" or opts.intent == "connect") then
+			intent = opts.intent
 		end
 
 		probing = true
@@ -227,7 +243,11 @@ function Client.new(log: LogFn, onStatus: StatusFn): ClientApi
 			else
 				ws = client
 				task.wait(0.05)
-				local hello = Protocol.hello(name)
+				local hello = Protocol.hello(name, {
+					placeId = if type(placeId) == "number" and placeId > 0 then placeId else nil,
+					placeName = placeName,
+					intent = intent,
+				})
 				local sendOk, sendErr = pcall(function()
 					ws:Send(Protocol.encode(hello))
 				end)
@@ -237,7 +257,11 @@ function Client.new(log: LogFn, onStatus: StatusFn): ClientApi
 					closeClient(ws)
 					ws = nil
 				else
-					log(string.format("→ hello on %d project=%s", port, name))
+					local placePart = ""
+					if type(placeId) == "number" and placeId > 0 then
+						placePart = string.format(" placeId=%d", placeId)
+					end
+					log(string.format("→ hello on %d project=%s%s intent=%s", port, name, placePart, intent))
 					local deadline = os.clock() + (Config.HANDSHAKE_TIMEOUT_MS / 1000)
 					while os.clock() < deadline and probing and not connected and not stopProbe do
 						task.wait(0.05)
@@ -245,6 +269,10 @@ function Client.new(log: LogFn, onStatus: StatusFn): ClientApi
 
 					if connected and sessionToken ~= nil then
 						probing = false
+						ProjectSettings.setProjectName(name)
+						if type(placeId) == "number" and placeId > 0 then
+							ProjectSettings.setPlaceId(placeId)
+						end
 						log(string.format("connected on port %d", port))
 						onStatus(true, "connected :" .. tostring(port))
 						return

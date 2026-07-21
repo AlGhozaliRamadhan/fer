@@ -63,13 +63,33 @@ function Protocol.decode(raw: string): ({ [string]: any }?, string?)
 	return parsed, nil
 end
 
-function Protocol.hello(projectName: string): { [string]: any }
-	return {
+export type HelloOpts = {
+	placeId: number?,
+	placeName: string?,
+	intent: string?, -- "connect" | "create"
+}
+
+--- Build hello (ADR-0009 / ADR-0016). Optional place fields when published.
+function Protocol.hello(projectName: string, opts: HelloOpts?): { [string]: any }
+	local msg: { [string]: any } = {
 		type = "hello",
 		protocolVersion = Config.PROTOCOL_VERSION,
 		projectName = projectName,
 		pluginVersion = Config.PLUGIN_VERSION,
 	}
+	if opts then
+		local placeId = opts.placeId
+		if type(placeId) == "number" and placeId > 0 then
+			msg.placeId = placeId
+		end
+		if type(opts.placeName) == "string" and opts.placeName ~= "" then
+			msg.placeName = opts.placeName
+		end
+		if opts.intent == "create" or opts.intent == "connect" then
+			msg.intent = opts.intent
+		end
+	end
+	return msg
 end
 
 function Protocol.errorMessage(

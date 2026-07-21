@@ -42,36 +42,54 @@ exist yet.
 
 ## Project identity
 
-`fer init` writes `.fer/config.json` in the **target project** (the
-user's game repo FER is being used on — not this tool's own repo):
+`fer init` (or connection-driven setup, ADR-0015/0016) writes
+`.fer/config.json` in the **target project** (the user's game repo FER
+is being used on — not this tool's own repo):
 
 ```json
-{ "projectName": "my-game", "protocolVersion": 1 }
+{ "projectName": "my-game", "protocolVersion": 1, "placeId": 123456789 }
 ```
 
-`hello.projectName` must match the extension's own `.fer/config.json`
-value or the handshake is rejected (`PROJECT_NAME_MISMATCH`). Push
-diffing does **not** grow `config.json` — it uses separate files in the
-target project: `.fer/pull-manifest.json` (paths from last pull) and
-`.fer/script-baseline.json` (content hashes of scripts after last
-pull/push).
+`placeId` is optional. When present (published Roblox place), it is the
+stable key for binding; `projectName` is the human label. Unpublished
+places omit `placeId` and use `projectName` only (ADR-0016).
+
+Handshake is **connection-driven** (ADR-0015): missing config or unknown
+name/place does **not** hard-reject — the extension may hold a pending
+session and prompt the user to create/open a folder. `PROJECT_NAME_MISMATCH`
+is reserved for an **active conflict** (open folder's config already
+belongs to a different name/place). Push diffing does **not** grow
+`config.json` — it uses separate files: `.fer/pull-manifest.json` and
+`.fer/script-baseline.json`.
 
 ## Handshake
 
 **`hello`** (plugin → extension)
 ```ts
-{ type: "hello", protocolVersion: 1, projectName: string, pluginVersion: string }
+{
+  type: "hello",
+  protocolVersion: 1,
+  projectName: string,
+  pluginVersion: string,
+  placeId?: number,       // game.PlaceId when published; omit or 0 if unpublished
+  placeName?: string,     // game.Name at connect time (display)
+  intent?: "connect" | "create"  // UX hint for pending UI only
+}
 ```
+
+Optional fields are additive (no protocol version bump). Older peers
+omit or ignore them.
 
 **`hello_ack`** (extension → plugin) — success only
 ```ts
 { type: "hello_ack", protocolVersion: 1, sessionToken: string, projectName: string }
 ```
 
-On any handshake failure the extension sends `error` (see Errors below)
+On handshake **failure** the extension sends `error` (see Errors below)
 and closes the connection — no `hello_ack`. Failure cases: version
-mismatch, project name mismatch, or a session already active
-(ADR-0009).
+mismatch, active project name/place conflict, or a session already
+active (ADR-0009). Unknown projects become a **pending** session (socket
+held, no `hello_ack` yet) until the user binds a folder (ADR-0015).
 
 ## Pull
 

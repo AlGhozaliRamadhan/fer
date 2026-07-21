@@ -71,6 +71,18 @@
         "command": "fer.showOutput",
         "title": "Show Output",
         "category": "FER"
+      },
+      {
+        "command": "fer.addProject",
+        "title": "Add project",
+        "category": "FER",
+        "icon": "$(add)"
+      },
+      {
+        "command": "fer.removeProject",
+        "title": "Remove project",
+        "category": "FER",
+        "icon": "$(trash)"
       }
     ],
     "menus": {
@@ -90,9 +102,21 @@
       ],
       "view/title": [
         {
+          "command": "fer.addProject",
+          "when": "view == ferSidebar",
+          "group": "navigation@1"
+        },
+        {
           "command": "fer.showOutput",
           "when": "view == ferSidebar",
-          "group": "navigation"
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "fer.removeProject",
+          "when": "view == ferSidebar && viewItem == project",
+          "group": "inline"
         }
       ]
     }

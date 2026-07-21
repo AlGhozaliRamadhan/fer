@@ -30,7 +30,7 @@ export async function runInit(log: LogFn): Promise<void> {
   const projectName = await vscode.window.showInputBox({
     title: "FER: project name",
     prompt:
-      "Must match the project name in the Studio FER panel (handshake rejects mismatches).",
+      "Name for this folder. Use the same name in the Studio FER panel (or connect first and bind from VS Code).",
     placeHolder: "my-game",
     value: suggested,
     ignoreFocusOut: true,
@@ -44,6 +44,6 @@ export async function runInit(log: LogFn): Promise<void> {
   await writeConfig(root, defaultConfig(trimmed));
   log(`initialized .fer/config.json — projectName=${trimmed}`);
   vscode.window.showInformationMessage(
-    `FER: initialized "${trimmed}". Next: connect the Studio plugin with the same name, then run FER: Pull.`,
+    `FER: initialized "${trimmed}". Connect the Studio plugin with that name (or it will prompt you to bind), then run FER: Pull.`,
   );
 }

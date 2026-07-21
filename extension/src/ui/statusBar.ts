@@ -1,6 +1,7 @@
 /**
- * Status bar item for the bridge (Phase 5 / ADR-0009): show bound port and
- * whether the Studio plugin session is connected. Click → FER: Status.
+ * Status bar item for the bridge (Phase 5 / ADR-0009 / ADR-0015): show
+ * bound port, pending project setup, or whether the Studio plugin session
+ * is connected. Click → FER: Status.
  */
 import * as vscode from "vscode";
 import type { BridgeServer } from "../server/BridgeServer";
@@ -21,6 +22,7 @@ export function createStatusBar(server: BridgeServer): StatusBarHandle {
   const refresh = (): void => {
     const port = server.port;
     const session = server.session;
+    const pendingName = server.pendingProjectName;
 
     if (busy) {
       item.text = `$(sync~spin) FER ${busy}…`;
@@ -38,6 +40,14 @@ export function createStatusBar(server: BridgeServer): StatusBarHandle {
       return;
     }
 
+    if (pendingName) {
+      item.text = `$(question) FER setup`;
+      item.tooltip = `Studio wants to bind project "${pendingName}"\nPick a folder in the prompt (or FER sidebar Projects list)\nPort 127.0.0.1:${port}`;
+      item.backgroundColor = new vscode.ThemeColor("statusBarItem.warningBackground");
+      item.show();
+      return;
+    }
+
     if (session) {
       item.text = `$(plug) FER :${port}`;
       item.tooltip = `FER bridge on 127.0.0.1:${port}\nStudio plugin connected as "${session.projectName}"\nClick for status`;
@@ -50,7 +60,10 @@ export function createStatusBar(server: BridgeServer): StatusBarHandle {
     item.show();
   };
 
-  const unsub = server.onSessionChange(() => {
+  const unsubSession = server.onSessionChange(() => {
+    refresh();
+  });
+  const unsubPending = server.onProjectPending(() => {
     refresh();
   });
 
@@ -63,7 +76,8 @@ export function createStatusBar(server: BridgeServer): StatusBarHandle {
       refresh();
     },
     dispose: () => {
-      unsub();
+      unsubSession();
+      unsubPending();
       item.dispose();
     },
   };
